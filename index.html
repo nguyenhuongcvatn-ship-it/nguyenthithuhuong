@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Danh sách sinh viên</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin-top: 20px;
+      }
+      th,
+      td {
+        border: 1px solid #333;
+        padding: 8px;
+        text-align: left;
+      }
+      th {
+        background-color: #f2f2f2;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Danh sách sinh viên</h1>
+
+    <input type="file" id="inputExcel" />
+
+    <table>
+      <thead>
+        <tr>
+          <th>Họ tên</th>
+          <th>Mã SV</th>
+          <th>Khoa</th>
+          <th>Khóa học</th>
+          <th>Email</th>
+        </tr>
+      </thead>
+      <tbody id="studentTable"></tbody>
+    </table>
+
+    <!-- Thư viện SheetJS từ CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <script>
+      class SinhVien {
+        constructor(hoTen, maSV, khoa, khoaHoc) {
+          this.hoTen = hoTen;
+          this.maSV = maSV;
+          this.khoa = khoa;
+          this.khoaHoc = khoaHoc;
+          this.email = this.taoEmail();
+        }
+
+        taoEmail() {
+          let parts = this.hoTen.trim().split(" ");
+          let ten = parts[parts.length - 1].toLowerCase();
+          let initials = parts
+            .slice(0, parts.length - 1)
+            .map((n) => n[0].toLowerCase())
+            .join("");
+          return `${ten}${initials}.${this.maSV.toLowerCase()}@hvnh.edu.vn`;
+        }
+      }
+
+      function docExcel(file) {
+        let reader = new FileReader();
+        reader.onload = function (e) {
+          let data = new Uint8Array(e.target.result);
+          let workbook = XLSX.read(data, { type: "array" });
+          let sheet = workbook.Sheets[workbook.SheetNames[0]];
+          let rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+
+          let ds = [];
+          for (let i = 1; i < rows.length; i++) {
+            let maSV = rows[i][1];
+            let hoTen = rows[i][2];
+            if (maSV && hoTen) {
+              ds.push(new SinhVien(hoTen, maSV, "CNTT", "K25"));
+            }
+          }
+          hienThi(ds);
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      function hienThi(ds) {
+        let table = document.getElementById("studentTable");
+        table.innerHTML = "";
+        ds.forEach((sv) => {
+          let row = `<tr>
+          <td>${sv.hoTen}</td>
+          <td>${sv.maSV}</td>
+          <td>${sv.khoa}</td>
+          <td>${sv.khoaHoc}</td>
+          <td>${sv.email}</td>
+        </tr>`;
+          table.innerHTML += row;
+        });
+      }
+
+      document
+        .getElementById("inputExcel")
+        .addEventListener("change", function (e) {
+          let file = e.target.files[0];
+          docExcel(file);
+        });
+    </script>
+  </body>
+</html>
